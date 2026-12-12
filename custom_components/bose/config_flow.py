@@ -356,7 +356,9 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if not system_info:
             return self.async_abort(reason="info_failed")
 
-        await self.async_set_unique_id(guid)
+        # The user has signed in by now, so do not give up because a discovery of the
+        # same speaker is waiting: creating the entry closes that one.
+        await self.async_set_unique_id(guid, raise_on_progress=False)
         self._abort_if_unique_id_configured()
         if self._entry_for_guid(guid) is not None:
             return self.async_abort(reason="already_configured")
