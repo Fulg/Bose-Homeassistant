@@ -64,10 +64,10 @@
       },
       "browser": {
         "title": "Im Browser anmelden",
-        "description": "1. Kopiere [diesen Anmeldelink]({url}) in ein privates Browserfenster.\n2. Öffne vor der Anmeldung die Entwicklerwerkzeuge, wechsle zum Netzwerk-Tab und behalte das Protokoll über Seitenwechsel hinweg (Firefox: Logs nicht leeren; Chrome: Protokoll beibehalten).\n3. Melde dich an. Am Ende kann der Browser eine Adresse nicht öffnen, die mit `bosemusic://auth/callback?code=` beginnt. Das ist zu erwarten.\n4. Suche im Netzwerk-Tab nach `bosemusic`, kopiere die ganze Adresse (Location-Header) und füge sie innerhalb weniger Minuten unten ein.",
+        "description": "1. Kopiere [diesen Anmeldelink]({url}) in ein privates Browserfenster und melde dich an.\n2. Danach bleibt der Browser auf einer leeren Seite. Das ist zu erwarten.\n3. Öffne auf dieser Seite die Entwicklerwerkzeuge (F12, auf dem Mac ⌥⌘I), wechsle zum Tab **Konsole**, gib `copy(document.forms[0].code.value)` ein und drücke Enter. Das kopiert deinen Anmeldecode.\n4. Füge den Code innerhalb weniger Minuten unten ein. Zeigt die Konsole `undefined`, war die Anmeldung nicht abgeschlossen: Beginne von vorn.",
         "data": {
           "mail": "E-Mail-Adresse deines BOSE-Kontos (dient als Bezeichnung)",
-          "redirect": "Adresse, die mit bosemusic:// beginnt",
+          "code": "Anmeldecode, von der Seite kopiert",
           "device": "Wähle dein BOSE‑Gerät"
         }
       }

@@ -9,7 +9,7 @@ import jwt
 from pybose.BoseAuth import BoseAuth
 import pytest
 
-REDIRECT = "bosemusic://auth/callback?code=the-code"
+CODE = "the-code"
 
 
 class FakeHass:
@@ -108,9 +108,11 @@ async def test_browser_step_shows_a_sign_in_link(bose_cloud):
 
     url = result["description_placeholders"]["url"]
     assert url.startswith("https://myboseid.bose.com/")
+    # Bose puts the code on a page, where it can be copied from the console.
+    assert "response_mode=form_post" in url
     assert [str(key) for key in result["data_schema"].schema] == [
         "mail",
-        "redirect",
+        "code",
         "device",
     ]
 
@@ -121,7 +123,7 @@ async def test_browser_sign_in_adds_the_selected_speaker(bose_cloud):
     await flow.async_step_browser()
 
     await flow.async_step_browser(
-        {"mail": "me@example.com", "redirect": REDIRECT, "device": "10.0.0.2"}
+        {"mail": "me@example.com", "code": CODE, "device": "10.0.0.2"}
     )
 
     assert calls == [("me@example.com", None, "10.0.0.2", "azure")]
@@ -132,7 +134,7 @@ async def test_browser_sign_in_can_ask_for_the_address(bose_cloud):
     await flow.async_step_browser()
 
     result = await flow.async_step_browser(
-        {"mail": "me@example.com", "redirect": REDIRECT, "device": "manual"}
+        {"mail": "me@example.com", "code": CODE, "device": "manual"}
     )
 
     assert result["step_id"] == "manual_ip"
@@ -145,7 +147,7 @@ async def test_browser_sign_in_adds_a_discovered_speaker(bose_cloud):
     form = await flow.async_step_browser()
     assert "device" not in form["data_schema"].schema
 
-    await flow.async_step_browser({"mail": "me@example.com", "redirect": REDIRECT})
+    await flow.async_step_browser({"mail": "me@example.com", "code": CODE})
 
     assert calls == [("me@example.com", None, "10.0.0.9", "azure")]
 
@@ -154,7 +156,7 @@ async def test_refused_code_shows_why_and_can_be_retried(bose_cloud):
     flow = make_flow()
     calls = record_device_info(flow)
     first = await flow.async_step_browser()
-    user_input = {"mail": "me@example.com", "redirect": REDIRECT, "device": "10.0.0.2"}
+    user_input = {"mail": "me@example.com", "code": CODE, "device": "10.0.0.2"}
 
     bose_cloud.code_status = 400
     result = await flow.async_step_browser(user_input)
@@ -193,7 +195,7 @@ async def test_browser_sign_in_reauthenticates(
     await flow.async_step_browser()
 
     result = await flow.async_step_browser(
-        {"mail": "me@example.com", "redirect": REDIRECT}
+        {"mail": "me@example.com", "code": CODE}
     )
 
     assert result["reason"] == reason
@@ -223,7 +225,7 @@ async def test_a_waiting_discovery_does_not_abort_a_finished_sign_in(
     await flow.async_step_browser()
 
     result = await flow.async_step_browser(
-        {"mail": "me@example.com", "redirect": REDIRECT, "device": "10.0.0.2"}
+        {"mail": "me@example.com", "code": CODE, "device": "10.0.0.2"}
     )
 
     assert result["data"]["guid"] == "guid-1"

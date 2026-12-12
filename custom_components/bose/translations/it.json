@@ -64,10 +64,10 @@
       },
       "browser": {
         "title": "Accedi con il browser",
-        "description": "1. Copia [questo link di accesso]({url}) in una finestra privata del browser.\n2. Prima di accedere, apri gli strumenti di sviluppo, vai alla scheda Rete e conserva il registro tra le pagine (Firefox: Log persistenti; Chrome: Conserva log).\n3. Accedi. Alla fine il browser non riuscirà ad aprire un indirizzo che inizia con `bosemusic://auth/callback?code=`. È normale.\n4. Cerca `bosemusic` nella scheda Rete, copia l'intero indirizzo (intestazione Location) e incollalo qui sotto entro pochi minuti.",
+        "description": "1. Copia [questo link di accesso]({url}) in una finestra privata del browser e accedi.\n2. Al termine il browser resta su una pagina vuota. È normale.\n3. In quella pagina apri gli strumenti di sviluppo (F12, oppure ⌥⌘I su Mac), vai alla scheda **Console**, digita `copy(document.forms[0].code.value)` e premi Invio. Così copi il tuo codice di accesso.\n4. Incolla il codice qui sotto entro pochi minuti. Se la console mostra `undefined`, l'accesso non è stato completato: ricomincia.",
         "data": {
           "mail": "Indirizzo email del tuo account BOSE (usato come etichetta)",
-          "redirect": "Indirizzo che inizia con bosemusic://",
+          "code": "Codice di accesso copiato dalla pagina",
           "device": "Seleziona il tuo dispositivo BOSE"
         }
       }

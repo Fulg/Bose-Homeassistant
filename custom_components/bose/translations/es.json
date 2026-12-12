@@ -64,10 +64,10 @@
       },
       "browser": {
         "title": "Iniciar sesión con el navegador",
-        "description": "1. Copia [este enlace de inicio de sesión]({url}) en una ventana privada del navegador.\n2. Antes de iniciar sesión, abre las herramientas de desarrollo, ve a la pestaña Red y conserva el registro entre páginas (Firefox: Conservar registros; Chrome: Conservar registro).\n3. Inicia sesión. Al final el navegador no podrá abrir una dirección que empieza por `bosemusic://auth/callback?code=`. Es normal.\n4. Busca `bosemusic` en la pestaña Red, copia la dirección completa (cabecera Location) y pégala abajo en pocos minutos.",
+        "description": "1. Copia [este enlace de inicio de sesión]({url}) en una ventana privada del navegador e inicia sesión.\n2. Al terminar, el navegador se queda en una página en blanco. Es normal.\n3. En esa página abre las herramientas de desarrollo (F12, o ⌥⌘I en Mac), ve a la pestaña **Consola**, escribe `copy(document.forms[0].code.value)` y pulsa Intro. Así se copia tu código de inicio de sesión.\n4. Pega el código abajo en pocos minutos. Si la consola muestra `undefined`, el inicio de sesión no terminó: empieza de nuevo.",
         "data": {
           "mail": "Correo electrónico de tu cuenta BOSE (se usa como etiqueta)",
-          "redirect": "Dirección que empieza por bosemusic://",
+          "code": "Código de inicio de sesión copiado de la página",
           "device": "Selecciona tu dispositivo BOSE"
         }
       }

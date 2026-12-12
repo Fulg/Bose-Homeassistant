@@ -182,22 +182,22 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_browser(self, user_input=None) -> ConfigFlowResult:
         """Sign in in a web browser, for accounts without a password.
 
-        Used to add a speaker and to reauthenticate. The user signs in at the link
-        and pastes the bosemusic:// address the browser is sent to afterwards.
+        Used to add a speaker and to reauthenticate. The user signs in at the link,
+        which has Bose put the sign-in code on a blank page, and pastes that code.
         """
         errors = {}
 
         if self._login_url is None:
             self._login_failure_reason = None
             self._auth = BoseAuth()
-            self._login_url = self._auth.get_browser_login_url()
+            self._login_url = self._auth.get_browser_login_url(form_post=True)
 
         adds_from_list = self._reauth_entry is None and self._discovered_device is None
 
         if user_input is not None:
             self.mail = user_input["mail"]
             login_response = await self.hass.async_add_executor_job(
-                self._finish_browser_login, self.mail, user_input["redirect"]
+                self._finish_browser_login, self.mail, user_input["code"]
             )
 
             if not login_response:
@@ -229,7 +229,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vol.Required(
                 "mail", description={"suggested_value": default_mail}
             ): str,
-            vol.Required("redirect"): selector.TextSelector(
+            vol.Required("code"): selector.TextSelector(
                 selector.TextSelectorConfig(multiline=True)
             ),
         }
@@ -318,11 +318,11 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
             return result
 
-    def _finish_browser_login(self, email, redirect):
-        """Get the control token with the address the browser sign-in ended at."""
+    def _finish_browser_login(self, email, code):
+        """Get the control token with the code the browser sign-in ended with."""
         self._login_failure_reason = None
         try:
-            result = self._auth.finish_browser_login(redirect)
+            result = self._auth.finish_browser_login(code)
         except Exception as err:
             _LOGGER.exception("Failed to finish the browser sign-in for %s", email)
             self._login_failure_reason = str(err).replace(email, "<email>") or None
