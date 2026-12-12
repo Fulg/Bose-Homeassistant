@@ -17,6 +17,13 @@
     },
     "step": {
       "user": {
+        "description": "Come accedi al tuo account Bose?",
+        "menu_options": {
+          "password": "Email e password",
+          "browser": "Accedi con il browser (Apple, Google, ...)"
+        }
+      },
+      "password": {
         "data": {
           "device": "Seleziona il tuo dispositivo BOSE",
           "mail": "Indirizzo email del tuo account BOSE",
@@ -30,17 +37,38 @@
         }
       },
       "zeroconf_confirm": {
-        "description": "È stato rilevato un dispositivo Bose ({name}) all'indirizzo {ip}. Inserisci le credenziali del tuo account Bose per configurarlo.",
+        "description": "È stato rilevato un dispositivo Bose ({name}) all'indirizzo {ip}. Come accedi al tuo account Bose?",
+        "menu_options": {
+          "zeroconf_password": "Email e password",
+          "browser": "Accedi con il browser (Apple, Google, ...)"
+        }
+      },
+      "zeroconf_password": {
         "data": {
           "mail": "Indirizzo email del tuo account BOSE",
           "password": "Password del tuo account BOSE"
         }
       },
       "reauth_confirm": {
-        "description": "L'autenticazione per il tuo dispositivo Bose ({device_name}) è scaduta. Reinserisci le tue credenziali per continuare a utilizzare il dispositivo.",
+        "description": "L'autenticazione del tuo dispositivo Bose ({device_name}) è scaduta. Come accedi al tuo account Bose?",
+        "menu_options": {
+          "reauth_password": "Email e password",
+          "browser": "Accedi con il browser (Apple, Google, ...)"
+        }
+      },
+      "reauth_password": {
         "data": {
           "mail": "Indirizzo email del tuo account BOSE",
           "password": "Password del tuo account BOSE"
+        }
+      },
+      "browser": {
+        "title": "Accedi con il browser",
+        "description": "1. Copia [questo link di accesso]({url}) in una finestra privata del browser.\n2. Prima di accedere, apri gli strumenti di sviluppo, vai alla scheda Rete e conserva il registro tra le pagine (Firefox: Log persistenti; Chrome: Conserva log).\n3. Accedi. Alla fine il browser non riuscirà ad aprire un indirizzo che inizia con `bosemusic://auth/callback?code=`. È normale.\n4. Cerca `bosemusic` nella scheda Rete, copia l'intero indirizzo (intestazione Location) e incollalo qui sotto entro pochi minuti.",
+        "data": {
+          "mail": "Indirizzo email del tuo account BOSE (usato come etichetta)",
+          "redirect": "Indirizzo che inizia con bosemusic://",
+          "device": "Seleziona il tuo dispositivo BOSE"
         }
       }
     }

@@ -92,6 +92,8 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._auth = None
         self._discovered_device = None
         self._reauth_entry = None
+        # Link of the pending browser sign-in; self._auth holds its secret.
+        self._login_url: str | None = None
         # Why the last login failed, shown in the form (issues #126, #131).
         self._login_failure_reason: str | None = None
 
@@ -104,7 +106,11 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return BoseOptionsFlowHandler(config_entry)
 
     async def async_step_user(self, user_input=None) -> ConfigFlowResult:
-        """Handle the initial step."""
+        """Let the user choose how to sign in."""
+        return self.async_show_menu(step_id="user", menu_options=["password", "browser"])
+
+    async def async_step_password(self, user_input=None) -> ConfigFlowResult:
+        """Sign in with email and password and select the speaker."""
         errors = {}
 
         if user_input is not None:
@@ -131,7 +137,26 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 errors["base"] = self._login_error()
 
-        # Perform discovery to populate the dropdown
+        # Show the form for input
+        data_schema = vol.Schema(
+            {
+                vol.Required("mail"): str,
+                vol.Required("password"): str,
+                vol.Required("device", default="manual"): vol.In(
+                    await self._device_options()
+                ),
+            }
+        )
+
+        return self.async_show_form(
+            step_id="password",
+            data_schema=data_schema,
+            errors=errors,
+            description_placeholders={"reason": self._login_failure_reason or ""},
+        )
+
+    async def _device_options(self) -> dict[str, str]:
+        """Return the speakers to choose from, discovering them on first use."""
         if not self.discovered_ips:
             try:
                 self.discovered_ips = await self._discover_devices()
@@ -145,28 +170,82 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self.hass, self.hass.config.language, "config", integrations=[DOMAIN]
             )
             manual_label = translations.get(
-                f"component.{DOMAIN}.config.step.user.data.manual_ip",
+                f"component.{DOMAIN}.config.step.password.data.manual_ip",
                 "Enter IP Manually",
             )
         except (ValueError, RuntimeError):
             manual_label = "Enter IP Manually"
 
         ip_options["manual"] = manual_label
+        return ip_options
 
-        # Show the form for input
-        data_schema = vol.Schema(
-            {
-                vol.Required("mail"): str,
-                vol.Required("password"): str,
-                vol.Required("device", default="manual"): vol.In(ip_options),
-            }
-        )
+    async def async_step_browser(self, user_input=None) -> ConfigFlowResult:
+        """Sign in in a web browser, for accounts without a password.
+
+        Used to add a speaker and to reauthenticate. The user signs in at the link
+        and pastes the bosemusic:// address the browser is sent to afterwards.
+        """
+        errors = {}
+
+        if self._login_url is None:
+            self._login_failure_reason = None
+            self._auth = BoseAuth()
+            self._login_url = self._auth.get_browser_login_url()
+
+        adds_from_list = self._reauth_entry is None and self._discovered_device is None
+
+        if user_input is not None:
+            self.mail = user_input["mail"]
+            login_response = await self.hass.async_add_executor_job(
+                self._finish_browser_login, self.mail, user_input["redirect"]
+            )
+
+            if not login_response:
+                errors["base"] = self._login_error()
+            elif self._reauth_entry is not None:
+                if result := self._finish_reauth(self.mail):
+                    return result
+                errors["base"] = "auth_failed"
+            else:
+                if self._discovered_device is not None:
+                    ip = self._discovered_device["ip"]
+                else:
+                    ip = user_input.get("device")
+                    if ip in (None, "manual"):
+                        return await self.async_step_manual_ip()
+                try:
+                    return await self._get_device_info(self.mail, None, ip)
+                except AbortFlow:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    _LOGGER.exception("Unexpected error", exc_info=e)
+                    errors["base"] = "auth_failed"
+
+        default_mail = self.mail
+        if default_mail is None and self._reauth_entry is not None:
+            default_mail = self._reauth_entry.data.get("mail")
+
+        schema: dict = {
+            vol.Required(
+                "mail", description={"suggested_value": default_mail}
+            ): str,
+            vol.Required("redirect"): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
+            ),
+        }
+        if adds_from_list:
+            schema[vol.Required("device", default="manual")] = vol.In(
+                await self._device_options()
+            )
 
         return self.async_show_form(
-            step_id="user",
-            data_schema=data_schema,
+            step_id="browser",
+            data_schema=vol.Schema(schema),
             errors=errors,
-            description_placeholders={"reason": self._login_failure_reason or ""},
+            description_placeholders={
+                "url": self._login_url,
+                "reason": self._login_failure_reason or "",
+            },
         )
 
     async def async_step_manual_ip(self, user_input=None) -> ConfigFlowResult:
@@ -196,7 +275,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self.hass, self.hass.config.language, "config", integrations=[DOMAIN]
             )
             manual_note = translations.get(
-                f"component.{DOMAIN}.config.step.user.data.manual_ip",
+                f"component.{DOMAIN}.config.step.password.data.manual_ip",
                 "Enter the IP address of your Bose device manually if it wasn't discovered.",
             )
         except (ValueError, RuntimeError):
@@ -237,6 +316,19 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             _LOGGER.debug(
                 "Login result keys: %s", list(result.keys()) if result else None
             )
+            return result
+
+    def _finish_browser_login(self, email, redirect):
+        """Get the control token with the address the browser sign-in ended at."""
+        self._login_failure_reason = None
+        try:
+            result = self._auth.finish_browser_login(redirect)
+        except Exception as err:
+            _LOGGER.exception("Failed to finish the browser sign-in for %s", email)
+            self._login_failure_reason = str(err).replace(email, "<email>") or None
+            return None
+        else:
+            _LOGGER.info("Login successful for %s", email)
             return result
 
     def _login_error(self) -> str:
@@ -345,7 +437,18 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_zeroconf_confirm()
 
     async def async_step_zeroconf_confirm(self, user_input=None) -> ConfigFlowResult:
-        """Handle zeroconf confirmation step."""
+        """Let the user choose how to sign in for a discovered speaker."""
+        return self.async_show_menu(
+            step_id="zeroconf_confirm",
+            menu_options=["zeroconf_password", "browser"],
+            description_placeholders={
+                "name": self._discovered_device["name"],
+                "ip": self._discovered_device["ip"],
+            },
+        )
+
+    async def async_step_zeroconf_password(self, user_input=None) -> ConfigFlowResult:
+        """Sign in with email and password for a discovered speaker."""
         errors = {}
 
         if user_input is not None:
@@ -377,7 +480,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
         return self.async_show_form(
-            step_id="zeroconf_confirm",
+            step_id="zeroconf_password",
             data_schema=data_schema,
             errors=errors,
             description_placeholders={
@@ -405,7 +508,21 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input=None) -> ConfigFlowResult:
-        """Handle reauthentication confirmation."""
+        """Let the user choose how to sign in again."""
+        if self._reauth_entry is None:
+            _LOGGER.error("Reauth entry is None, aborting")
+            return self.async_abort(reason="reauth_failed")
+
+        return self.async_show_menu(
+            step_id="reauth_confirm",
+            menu_options=["reauth_password", "browser"],
+            description_placeholders={
+                "device_name": self._reauth_entry.data.get("name", "Bose Device"),
+            },
+        )
+
+    async def async_step_reauth_password(self, user_input=None) -> ConfigFlowResult:
+        """Sign in again with email and password."""
         errors = {}
 
         if self._reauth_entry is None:
@@ -423,78 +540,9 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             _LOGGER.debug("Login response received: %s", login_response is not None)
 
             if login_response and self._auth is not None:
-                _LOGGER.debug("Login successful, retrieving cached tokens")
-                tokens = self._auth.getCachedToken()
-                azure_refresh_token = self._auth.get_azure_refresh_token()
-
-                _LOGGER.debug(
-                    "Cached token keys: %s", list(tokens.keys()) if tokens else None
-                )
-                _LOGGER.debug(
-                    "Cached tokens retrieved: %s",
-                    {
-                        "has_tokens": tokens is not None,
-                        "has_bosePersonID": tokens.get("bosePersonID") is not None
-                        if tokens
-                        else False,
-                        "has_bose_person_id": tokens.get("bose_person_id") is not None
-                        if tokens
-                        else False,
-                        "has_access_token": tokens.get("access_token") is not None
-                        if tokens
-                        else False,
-                        "has_refresh_token": tokens.get("refresh_token") is not None
-                        if tokens
-                        else False,
-                        "has_azure_refresh_token": azure_refresh_token is not None,
-                    },
-                )
-
-                # Check for both possible key names
-                bose_person_id = (
-                    tokens.get("bosePersonID") or tokens.get("bose_person_id")
-                    if tokens
-                    else None
-                )
-
-                if (
-                    tokens is None
-                    or bose_person_id is None
-                    or tokens.get("access_token") is None
-                    or tokens.get("refresh_token") is None
-                    or azure_refresh_token is None
-                ):
-                    _LOGGER.error("Token validation failed - missing required tokens")
-                    errors["base"] = "auth_failed"
-                else:
-                    old_person_id = self._reauth_entry.data.get("bose_person_id")
-                    new_person_id = bose_person_id
-                    _LOGGER.debug(
-                        "Comparing person IDs - old: %s, new: %s",
-                        old_person_id,
-                        new_person_id,
-                    )
-
-                    if old_person_id and new_person_id != old_person_id:
-                        _LOGGER.warning(
-                            "Account mismatch - old: %s, new: %s",
-                            old_person_id,
-                            new_person_id,
-                        )
-                        return self.async_abort(reason="wrong_account")
-
-                    _LOGGER.info("Reauthentication successful, updating config entry")
-                    return self.async_update_reload_and_abort(
-                        self._reauth_entry,
-                        data={
-                            **self._reauth_entry.data,
-                            "mail": mail,
-                            "access_token": tokens.get("access_token"),
-                            "refresh_token": tokens.get("refresh_token"),
-                            "azure_refresh_token": azure_refresh_token,
-                            "bose_person_id": bose_person_id,
-                        },
-                    )
+                if result := self._finish_reauth(mail):
+                    return result
+                errors["base"] = "auth_failed"
             else:
                 _LOGGER.error(
                     "Login failed - response: %s, auth: %s",
@@ -511,7 +559,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
         return self.async_show_form(
-            step_id="reauth_confirm",
+            step_id="reauth_password",
             data_schema=data_schema,
             errors=errors,
             description_placeholders={
@@ -520,6 +568,49 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
+    def _finish_reauth(self, mail) -> ConfigFlowResult | None:
+        """Store the new tokens in the entry. Return None if any are missing."""
+        tokens = self._auth.getCachedToken()
+        azure_refresh_token = self._auth.get_azure_refresh_token()
+
+        # Check for both possible key names
+        bose_person_id = (
+            tokens.get("bosePersonID") or tokens.get("bose_person_id")
+            if tokens
+            else None
+        )
+
+        if (
+            tokens is None
+            or bose_person_id is None
+            or tokens.get("access_token") is None
+            or tokens.get("refresh_token") is None
+            or azure_refresh_token is None
+        ):
+            _LOGGER.error("Token validation failed - missing required tokens")
+            return None
+
+        old_person_id = self._reauth_entry.data.get("bose_person_id")
+        if old_person_id and bose_person_id != old_person_id:
+            _LOGGER.warning(
+                "Account mismatch - old: %s, new: %s",
+                old_person_id,
+                bose_person_id,
+            )
+            return self.async_abort(reason="wrong_account")
+
+        _LOGGER.info("Reauthentication successful, updating config entry")
+        return self.async_update_reload_and_abort(
+            self._reauth_entry,
+            data={
+                **self._reauth_entry.data,
+                "mail": mail,
+                "access_token": tokens.get("access_token"),
+                "refresh_token": tokens.get("refresh_token"),
+                "azure_refresh_token": azure_refresh_token,
+                "bose_person_id": bose_person_id,
+            },
+        )
 
 
 class BoseOptionsFlowHandler(OptionsFlow):

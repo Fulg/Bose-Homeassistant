@@ -40,6 +40,16 @@ So this integration is making use of `pybose`'s authentication. You can find mor
 
 `pybose` is a Python library that reverse-engineers the BOSE API. It is used to authenticate with the BOSE API and to control the soundbar / speaker. After the initial call to the BOSE API, an access token is stored, making the following calls to the device locally. The token is refreshed automatically; if Bose no longer accepts it, Home Assistant asks you to sign in again.
 
+### Accounts without a password (Apple, Google, ...)
+
+If you created your BOSE account with "Sign in with Apple" or similar, choose **Sign in with a browser** during setup. Home Assistant shows a sign-in link. After you sign in, the browser tries to open an address starting with `bosemusic://auth/callback?code=`, which only the Bose app can open, so you have to copy it into Home Assistant:
+
+1. Open the link in a private browser window. Before signing in, open the developer tools, go to the **Network** tab and keep the log across pages (Firefox: **Persist Logs**; Chrome: **Preserve log**). Firefox is known to work.
+2. Sign in. The browser then shows an error or does nothing, which is expected.
+3. Search the Network tab for `bosemusic`, copy the whole address (the `Location` header) and paste it into the form within a few minutes.
+
+If Bose later stops accepting the stored token, Home Assistant asks you to sign in again the same way.
+
 ## Features
 
 This is the list of features implemented in the integration. Non-marked features are not yet implemented. Feel free to do so!

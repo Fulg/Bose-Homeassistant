@@ -17,6 +17,13 @@
     },
     "step": {
       "user": {
+        "description": "Wie meldest du dich bei deinem Bose-Konto an?",
+        "menu_options": {
+          "password": "E-Mail und Passwort",
+          "browser": "Im Browser anmelden (Apple, Google, ...)"
+        }
+      },
+      "password": {
         "data": {
           "device": "Wähle dein BOSE‑Gerät",
           "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
@@ -30,17 +37,38 @@
         }
       },
       "zeroconf_confirm": {
-        "description": "Ein Bose‑Gerät ({name}) wurde unter {ip} erkannt. Gib deine Bose‑Kontodaten ein, um es einzurichten.",
+        "description": "Ein Bose-Gerät ({name}) wurde unter {ip} erkannt. Wie meldest du dich bei deinem Bose-Konto an?",
+        "menu_options": {
+          "zeroconf_password": "E-Mail und Passwort",
+          "browser": "Im Browser anmelden (Apple, Google, ...)"
+        }
+      },
+      "zeroconf_password": {
         "data": {
           "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
           "password": "Passwort deines BOSE‑Kontos"
         }
       },
       "reauth_confirm": {
-        "description": "Die Authentifizierung für dein Bose-Gerät ({device_name}) ist abgelaufen. Bitte gib deine Anmeldedaten erneut ein, um das Gerät weiterhin zu verwenden.",
+        "description": "Die Anmeldung für dein Bose-Gerät ({device_name}) ist abgelaufen. Wie meldest du dich bei deinem Bose-Konto an?",
+        "menu_options": {
+          "reauth_password": "E-Mail und Passwort",
+          "browser": "Im Browser anmelden (Apple, Google, ...)"
+        }
+      },
+      "reauth_password": {
         "data": {
           "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
           "password": "Passwort deines BOSE‑Kontos"
+        }
+      },
+      "browser": {
+        "title": "Im Browser anmelden",
+        "description": "1. Kopiere [diesen Anmeldelink]({url}) in ein privates Browserfenster.\n2. Öffne vor der Anmeldung die Entwicklerwerkzeuge, wechsle zum Netzwerk-Tab und behalte das Protokoll über Seitenwechsel hinweg (Firefox: Logs nicht leeren; Chrome: Protokoll beibehalten).\n3. Melde dich an. Am Ende kann der Browser eine Adresse nicht öffnen, die mit `bosemusic://auth/callback?code=` beginnt. Das ist zu erwarten.\n4. Suche im Netzwerk-Tab nach `bosemusic`, kopiere die ganze Adresse (Location-Header) und füge sie innerhalb weniger Minuten unten ein.",
+        "data": {
+          "mail": "E-Mail-Adresse deines BOSE-Kontos (dient als Bezeichnung)",
+          "redirect": "Adresse, die mit bosemusic:// beginnt",
+          "device": "Wähle dein BOSE‑Gerät"
         }
       }
     }
