@@ -200,3 +200,31 @@ async def test_browser_sign_in_reauthenticates(
     if reason == "reauth_successful":
         assert saved["azure_refresh_token"] == "azure"
         assert saved["refresh_token"] == "r"
+
+
+async def test_a_waiting_discovery_does_not_abort_a_finished_sign_in(
+    bose_cloud, monkeypatch
+):
+    """The user signed in by hand while the speaker was also discovered."""
+    flow = make_flow()
+    unique_id_calls = []
+
+    async def fetch(auth, ip):
+        return "guid-1", {"name": "Kitchen", "serialNumber": "S1"}
+
+    async def set_unique_id(unique_id, **kwargs):
+        unique_id_calls.append(kwargs)
+
+    monkeypatch.setattr(config_flow, "async_fetch_speaker_info", fetch)
+    monkeypatch.setattr(flow, "async_set_unique_id", set_unique_id)
+    monkeypatch.setattr(flow, "_abort_if_unique_id_configured", lambda **kw: None)
+    monkeypatch.setattr(flow, "_entry_for_guid", lambda guid: None)
+    monkeypatch.setattr(flow, "async_create_entry", lambda **kw: kw)
+    await flow.async_step_browser()
+
+    result = await flow.async_step_browser(
+        {"mail": "me@example.com", "redirect": REDIRECT, "device": "10.0.0.2"}
+    )
+
+    assert result["data"]["guid"] == "guid-1"
+    assert unique_id_calls == [{"raise_on_progress": False}]
