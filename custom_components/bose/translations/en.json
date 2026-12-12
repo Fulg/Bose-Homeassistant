@@ -98,10 +98,10 @@
             },
             "browser": {
                 "title": "Sign in with a browser",
-                "description": "1. Copy [this sign-in link]({url}) into a private browser window.\n2. Before signing in, open the developer tools, go to the Network tab and keep the log across pages (Firefox: Persist Logs; Chrome: Preserve log).\n3. Sign in. At the end the browser fails to open an address that starts with `bosemusic://auth/callback?code=`. This is expected.\n4. Search the Network tab for `bosemusic`, copy the whole address (the Location header) and paste it below within a few minutes.",
+                "description": "1. Copy [this sign-in link]({url}) into a private browser window and sign in.\n2. When you are done the browser stays on a blank page. This is expected.\n3. On that page open the developer tools (F12, or ⌥⌘I on a Mac), go to the **Console** tab, type `copy(document.forms[0].code.value)` and press Enter. This copies your sign-in code.\n4. Paste the code below within a few minutes. If the console shows `undefined`, the sign-in did not finish: start again.",
                 "data": {
                     "mail": "Email address of your BOSE account (used as a label)",
-                    "redirect": "Address starting with bosemusic://",
+                    "code": "Sign-in code copied from the page",
                     "device": "Select your BOSE device"
                 }
             }

@@ -42,11 +42,12 @@ So this integration is making use of `pybose`'s authentication. You can find mor
 
 ### Accounts without a password (Apple, Google, ...)
 
-If you created your BOSE account with "Sign in with Apple" or similar, choose **Sign in with a browser** during setup. Home Assistant shows a sign-in link. After you sign in, the browser tries to open an address starting with `bosemusic://auth/callback?code=`, which only the Bose app can open, so you have to copy it into Home Assistant:
+If you created your BOSE account with "Sign in with Apple" or similar, choose **Sign in with a browser** during setup. Home Assistant shows a sign-in link. Bose can only hand the sign-in over to its own app, so you have to copy the sign-in code from the page yourself:
 
-1. Open the link in a private browser window. Before signing in, open the developer tools, go to the **Network** tab and keep the log across pages (Firefox: **Persist Logs**; Chrome: **Preserve log**). Firefox is known to work.
-2. Sign in. The browser then shows an error or does nothing, which is expected.
-3. Search the Network tab for `bosemusic`, copy the whole address (the `Location` header) and paste it into the form within a few minutes.
+1. Open the link in a private browser window and sign in.
+2. Afterwards the browser stays on a blank page. This is expected.
+3. On that page open the developer tools (F12, or `⌥⌘I` on a Mac), go to the **Console** tab, type `copy(document.forms[0].code.value)` and press Enter. This copies your sign-in code.
+4. Paste the code into the form within a few minutes. If the console shows `undefined`, the sign-in did not finish: start again.
 
 If Bose later stops accepting the stored token, Home Assistant asks you to sign in again the same way.
 
